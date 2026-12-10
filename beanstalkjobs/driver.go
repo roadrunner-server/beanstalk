@@ -16,6 +16,7 @@ import (
 	"go.opentelemetry.io/otel/propagation"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"go.opentelemetry.io/otel/trace"
+	"go.opentelemetry.io/otel/trace/noop"
 )
 
 const (
@@ -35,7 +36,7 @@ type Configurer interface {
 type Driver struct {
 	log    *slog.Logger
 	pq     jobs.Queue
-	tracer *sdktrace.TracerProvider
+	tracer trace.TracerProvider
 	prop   propagation.TextMapPropagator
 
 	pipeline  atomic.Pointer[jobs.Pipeline]
@@ -56,8 +57,9 @@ type Driver struct {
 func FromConfig(_ context.Context, tracer *sdktrace.TracerProvider, configKey string, log *slog.Logger, cfg Configurer, pipe jobs.Pipeline, pq jobs.Queue) (*Driver, error) {
 	const op = errors.Op("new_beanstalk_consumer")
 
-	if tracer == nil {
-		tracer = sdktrace.NewTracerProvider()
+	var tp trace.TracerProvider = noop.NewTracerProvider()
+	if tracer != nil {
+		tp = tracer
 	}
 
 	prop := propagation.NewCompositeTextMapPropagator(propagation.TraceContext{}, propagation.Baggage{}, jprop.Jaeger{})
@@ -99,7 +101,7 @@ func FromConfig(_ context.Context, tracer *sdktrace.TracerProvider, configKey st
 
 	// initialize job Driver
 	jc := &Driver{
-		tracer:         tracer,
+		tracer:         tp,
 		prop:           prop,
 		pq:             pq,
 		log:            log,
@@ -122,8 +124,9 @@ func FromConfig(_ context.Context, tracer *sdktrace.TracerProvider, configKey st
 func FromPipeline(_ context.Context, tracer *sdktrace.TracerProvider, pipe jobs.Pipeline, log *slog.Logger, cfg Configurer, pq jobs.Queue) (*Driver, error) {
 	const op = errors.Op("new_beanstalk_consumer")
 
-	if tracer == nil {
-		tracer = sdktrace.NewTracerProvider()
+	var tp trace.TracerProvider = noop.NewTracerProvider()
+	if tracer != nil {
+		tp = tracer
 	}
 
 	prop := propagation.NewCompositeTextMapPropagator(propagation.TraceContext{}, propagation.Baggage{}, jprop.Jaeger{})
@@ -155,7 +158,7 @@ func FromPipeline(_ context.Context, tracer *sdktrace.TracerProvider, pipe jobs.
 
 	// initialize job Driver
 	jc := &Driver{
-		tracer:         tracer,
+		tracer:         tp,
 		prop:           prop,
 		pq:             pq,
 		log:            log,
@@ -179,7 +182,7 @@ func (d *Driver) Push(ctx context.Context, jb jobs.Message) error {
 	const op = errors.Op("beanstalk_push")
 	// check if the pipeline registered
 
-	ctx, span := trace.SpanFromContext(ctx).TracerProvider().Tracer(tracerName).Start(ctx, "beanstalk_push")
+	ctx, span := d.tracer.Tracer(tracerName).Start(ctx, "beanstalk_push")
 	defer span.End()
 
 	// load atomic value
@@ -337,7 +340,12 @@ func (d *Driver) Resume(ctx context.Context, p string) error {
 func (d *Driver) handleItem(ctx context.Context, item *Item) error {
 	const op = errors.Op("beanstalk_handle_item")
 
-	d.prop.Inject(ctx, propagation.HeaderCarrier(item.Hdrs))
+	if trace.SpanFromContext(ctx).IsRecording() {
+		if item.Hdrs == nil {
+			item.Hdrs = make(map[string][]string, 2)
+		}
+		d.prop.Inject(ctx, headerCarrier(item.Hdrs))
+	}
 
 	var bb bytes.Buffer
 	bb.Grow(64)

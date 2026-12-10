@@ -3,8 +3,6 @@ package beanstalkjobs
 import (
 	"context"
 	stderr "errors"
-
-	"go.opentelemetry.io/otel/propagation"
 )
 
 func (d *Driver) listen(ctx context.Context) {
@@ -36,7 +34,7 @@ func (d *Driver) listen(ctx context.Context) {
 				item.Hdrs = make(map[string][]string, 2)
 			}
 
-			itemCtx := d.prop.Extract(baseCtx, propagation.HeaderCarrier(item.Hdrs))
+			itemCtx := d.prop.Extract(baseCtx, headerCarrier(item.Hdrs))
 			itemCtx, span := d.tracer.Tracer(tracerName).Start(itemCtx, "beanstalk_listener")
 
 			if item.Options.AutoAck {
@@ -48,7 +46,9 @@ func (d *Driver) listen(ctx context.Context) {
 				}
 			}
 
-			d.prop.Inject(itemCtx, propagation.HeaderCarrier(item.Hdrs))
+			if span.IsRecording() {
+				d.prop.Inject(itemCtx, headerCarrier(item.Hdrs))
+			}
 			// insert a job into the priority queue
 			d.pq.Insert(item)
 			span.End()
