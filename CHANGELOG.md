@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.0.2](https://github.com/roadrunner-server/beanstalk/compare/v6.0.1...v6.0.2) (2026-12-10)
+
+
+### Bug Fixes
+
+* **otel:** propagate trace headers case-insensitively and use noop fallback ([#255](https://github.com/roadrunner-server/beanstalk/issues/255)) ([ab4274b](https://github.com/roadrunner-server/beanstalk/commit/ab4274bb86ce7af519aae60d1b68b67540cfb99f))
+
 ## 6.0.1 (2026-12-01)
 
 ### 🎯 Core
