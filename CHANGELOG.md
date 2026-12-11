@@ -1,5 +1,12 @@
 # Changelog
 
+## 6.0.2 (2026-12-11)
+
+### 🎯 Core
+
+- 🐛 **OpenTelemetry trace headers**: Propagate Beanstalk job trace headers case-insensitively with lowercase W3C and Jaeger keys on inject, guard injection with `IsRecording()`, and replace the SDK tracer fallback with `noop.NewTracerProvider()`. See [PR #255](https://github.com/roadrunner-server/beanstalk/pull/255) and [roadrunner#2491](https://github.com/roadrunner-server/roadrunner/issues/2491).
+- 📦 **Dependencies**: Update OpenTelemetry packages to `v1.48.0`, test dependencies, and the Go toolchain in `go.mod`, `tests/go.mod`, and `go.work` to `go1.27.5`.
+
 ## 6.0.1 (2026-12-01)
 
 ### 🎯 Core
