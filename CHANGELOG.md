@@ -1,5 +1,11 @@
 # Changelog
 
+## 6.0.3 (2026-12-29)
+
+### 🎯 Core
+
+- 📦 **Dependencies**: Update `github.com/roadrunner-server/endure/v2` to `v2.7.3`, `google.golang.org/genproto`, and align Go toolchain settings.
+
 ## 6.0.2 (2026-12-11)
 
 ### 🎯 Core
