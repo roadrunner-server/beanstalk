@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.0.3](https://github.com/roadrunner-server/beanstalk/compare/v6.0.2...v6.0.3) (2026-12-29)
+
+
+### Miscellaneous Chores
+
+* **release:** prepare v6.0.3 release ([f10effd](https://github.com/roadrunner-server/beanstalk/commit/f10effd9aa18fb81c04b2d2f1fd7b9e556f80d18))
+
 ## 6.0.2 (2026-12-11)
 
 ### 🎯 Core
